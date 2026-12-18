@@ -1,0 +1,30 @@
+#!/usr/bin/env php
+<?php
+
+declare(strict_types=1);
+
+/*
+ * The fake's worker. Once a second it gives the later bank answers that are due (AUTHORIZED to PAID, PAID to VOIDED),
+ * abandons the orders whose time is up, finishes the refunds that are due, and sends the webhooks that are due: new
+ * ones in async mode, and retries. The Docker image starts it beside the web server. `php bin/worker --once` runs one
+ * round.
+ */
+
+require __DIR__ . '/../src/autoload.php';
+
+$app = FakeMontonio\App::fromEnvironment();
+$once = in_array('--once', $argv, true);
+
+do {
+    try {
+        $done = $app->tick();
+        if ($done['advanced'] > 0 || $done['delivered'] > 0) {
+            fwrite(STDOUT, sprintf("fake-montonio worker: %d changes, %d webhooks\n", $done['advanced'], $done['delivered']));
+        }
+    } catch (\Throwable $error) {
+        fwrite(STDERR, 'fake-montonio worker: ' . $error->getMessage() . "\n");
+    }
+    if (!$once) {
+        sleep(1);
+    }
+} while (!$once);

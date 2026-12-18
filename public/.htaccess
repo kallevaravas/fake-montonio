@@ -1,0 +1,10 @@
+# Apache without the Docker image (shared hosting): every path that is not a file goes to the fake, and the
+# Authorization header (the API's Bearer token) reaches PHP
+Options -Indexes
+DirectoryIndex index.php
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+  RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]
+  RewriteCond %{REQUEST_FILENAME} !-f
+  RewriteRule ^ index.php [L]
+</IfModule>
